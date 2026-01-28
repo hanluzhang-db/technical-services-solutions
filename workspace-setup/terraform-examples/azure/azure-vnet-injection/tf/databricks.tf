@@ -1,18 +1,21 @@
 resource "azurerm_databricks_workspace" "this" {
-  name                = var.workspace_name
-  resource_group_name = azurerm_resource_group.this.name
-  location            = azurerm_resource_group.this.location
+  for_each            = var.workspaces
+
+  name                = each.value.workspace_name
+  resource_group_name = local.rg.name
+  location            = local.rg.location
   sku                 = "premium"
   tags                = var.tags
-  managed_resource_group_name = var.managed_resource_group_name
+
+  managed_resource_group_name = try(each.value.managed_resource_group_name, null)
 
   custom_parameters {
     virtual_network_id                                   = local.vnet.id
-    private_subnet_name                                  = azurerm_subnet.private.name
-    public_subnet_name                                   = azurerm_subnet.public.name
-    public_subnet_network_security_group_association_id  = azurerm_subnet_network_security_group_association.public.id
-    private_subnet_network_security_group_association_id = azurerm_subnet_network_security_group_association.private.id
-    storage_account_name                                 = var.root_storage_name
+    private_subnet_name                                  = azurerm_subnet.private[each.key].name
+    public_subnet_name                                   = azurerm_subnet.public[each.key].name
+    public_subnet_network_security_group_association_id  = azurerm_subnet_network_security_group_association.public[each.key].id
+    private_subnet_network_security_group_association_id = azurerm_subnet_network_security_group_association.private[each.key].id
+    storage_account_name                                 = each.value.root_storage_name
     no_public_ip                                         = true
   }
 
@@ -29,15 +32,6 @@ data "databricks_user" "workspace_access" {
   user_name = var.admin_user
 }
 
-resource "databricks_mws_permission_assignment" "workspace_access" {
-  provider = databricks.accounts
-  workspace_id = azurerm_databricks_workspace.this.workspace_id
-  principal_id = data.databricks_user.workspace_access.id
-  permissions  = ["ADMIN"]
-  depends_on = [
-    databricks_metastore_assignment.this
-  ]
-}
 
 # metastore creation and assignment to the workspace
 
@@ -69,8 +63,10 @@ resource "databricks_group_member" "metastore_owner" {
   member_id = data.databricks_user.metastore_owner[0].id
 }
 
-resource "databricks_metastore_assignment" "this" {
+resource "databricks_mws_permission_assignment" "workspace_access" {
+  for_each     = var.workspaces
   provider     = databricks.accounts
-  workspace_id = azurerm_databricks_workspace.this.workspace_id
-  metastore_id = var.existing_metastore_id == "" ? databricks_metastore.this[0].id : var.existing_metastore_id
+  workspace_id = azurerm_databricks_workspace.this[each.key].workspace_id
+  principal_id = data.databricks_user.workspace_access.id
+  permissions  = ["ADMIN"]
 }
