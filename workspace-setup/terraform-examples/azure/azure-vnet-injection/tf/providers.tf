@@ -5,11 +5,6 @@ provider "azurerm" {
 }
 
 provider "databricks" {
-  host = azurerm_databricks_workspace.this.workspace_url
-  azure_tenant_id = var.tenant_id
-}
-
-provider "databricks" {
   alias      = "accounts"
   host       = "https://accounts.azuredatabricks.net"
   account_id = var.databricks_account_id

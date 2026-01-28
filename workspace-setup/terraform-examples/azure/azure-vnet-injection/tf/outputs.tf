@@ -3,13 +3,12 @@
 # =============================================================================
 
 output "databricks_workspace_id" {
-  description = "ID of the Databricks workspace"
-  value = azurerm_databricks_workspace.this.id
+  description = "IDs of the Databricks workspaces"
+  value       = { for k, ws in azurerm_databricks_workspace.this : k => ws.id }
 }
 
 output "workspace_url" {
-  description = "URL of the Databricks workspace"
-  value = "https://${azurerm_databricks_workspace.this.workspace_url}/"
+  value = { for k, ws in azurerm_databricks_workspace.this : k => "https://${ws.workspace_url}/" }
 }
 
 # =============================================================================
@@ -17,8 +16,8 @@ output "workspace_url" {
 # =============================================================================
 
 output "nat_gateway_public_ip" {
-  description = "Public IP of the NAT Gateway"
-  value       = azurerm_public_ip.this.ip_address
+  description = "Public IPs of the NAT Gateways"
+  value       = { for k, ip in azurerm_public_ip.this : k => ip.ip_address }
 }
 
 output "vnet_id" {
@@ -27,32 +26,30 @@ output "vnet_id" {
 }
 
 output "private_subnet_id" {
-  description = "ID of the private subnet"
-  value       = azurerm_subnet.private.id
+  description = "IDs of the private subnets"
+  value       = { for k, s in azurerm_subnet.private : k => s.id }
 }
 
 output "public_subnet_id" {
-  description = "ID of the public subnet"
-  value       = azurerm_subnet.public.id
+  description = "IDs of the public subnets"
+  value       = { for k, s in azurerm_subnet.public : k => s.id }
 }
 
 output "nat_gateway_id" {
-  description = "ID of the NAT Gateway"
-  value       = azurerm_nat_gateway.this.id
+  description = "IDs of the NAT Gateways"
+  value       = { for k, nat in azurerm_nat_gateway.this : k => nat.id }
 }
 
 output "security_group_id" {
-  description = "ID of the security group used for the workspace"
-  value       = azurerm_network_security_group.this.id
+  description = "IDs of the security groups"
+  value       = { for k, nsg in azurerm_network_security_group.this : k => nsg.id }
 }
 
 # =============================================================================
 # Other Azure Resources Outputs
 # =============================================================================
 
-
 output "managed_resource_group_id" {
-  description = "ID of the managed resource group"
-  value       = azurerm_databricks_workspace.this.managed_resource_group_id
+  description = "Managed resource group IDs"
+  value       = { for k, ws in azurerm_databricks_workspace.this : k => ws.managed_resource_group_id }
 }
-
